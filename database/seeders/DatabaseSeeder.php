@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Alat;
 use App\Models\Kategori;
+use App\Models\Kondisi;
 use App\Models\Peminjaman;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -33,6 +34,11 @@ class DatabaseSeeder extends Seeder
             ['nama' => 'Gelas Kimia', 'deskripsi' => 'Gelas beker, labu ukur, pipet'],
             ['nama' => 'Pemanas', 'deskripsi' => 'Hot plate, oven, penangas air'],
         ])->mapWithKeys(fn ($k) => [$k['nama'] => Kategori::updateOrCreate(['nama' => $k['nama']], $k)]);
+        $kondisi = collect([
+            ['nama' => 'baik', 'deskripsi' => 'Alat dalam kondisi baik dan normal untuk digunakan'],
+            ['nama' => 'rusak_ringan', 'deskripsi' => 'Alat dalam kondisi rusak namun secara fungsionalitas masih bisa digunakan'],
+            ['nama' => 'rusak_berat', 'deskripsi' => 'Alat sudah rusak terlalu parah dan tidak bisa digunakan sama sekali'],
+            ])->mapWithKeys(fn ($k) => [$k['nama'] => Kondisi::updateOrCreate(['nama' => $k['nama']], $k)]);
 
         $daftarAlat = [
             ['Optik', 'OPT-001', 'Mikroskop Binokuler', 'Olympus', 'Lemari A1', 10, 'baik'],
@@ -50,21 +56,22 @@ class DatabaseSeeder extends Seeder
             ['Gelas Kimia', 'GLS-003', 'Pipet Volume 10 ml', 'Iwaki', 'Rak D2', 25, 'baik'],
             ['Pemanas', 'PMN-001', 'Hot Plate Stirrer', 'IKA', 'Meja E1', 5, 'baik'],
             ['Pemanas', 'PMN-002', 'Oven Laboratorium', 'Memmert', 'Ruang E', 2, 'baik'],
+            ['Pemanas', 'PMN-003', 'Oven Bagus', 'Memmert', 'Ruang E', 0, 'baik'],
         ];
 
         $alat = [];
-        foreach ($daftarAlat as [$kat, $kode, $nama, $merek, $lokasi, $jumlah, $kondisi]) {
-            // firstOrCreate: stok tidak di-reset bila seeder dijalankan ulang.
-            $alat[$kode] = Alat::firstOrCreate(['kode' => $kode], [
-                'kategori_id' => $kategori[$kat]->id,
-                'nama' => $nama,
-                'merek' => $merek,
-                'lokasi' => $lokasi,
-                'jumlah_total' => $jumlah,
-                'jumlah_tersedia' => $jumlah,
-                'kondisi' => $kondisi,
-            ]);
-        }
+                foreach ($daftarAlat as [$kat, $kode, $nama, $merek, $lokasi, $jumlah, $kond]) {
+                    // firstOrCreate: stok tidak di-reset bila seeder dijalankan ulang.
+                    $alat[$kode] = Alat::firstOrCreate(['kode' => $kode], [
+                        'kategori_id' => $kategori[$kat]->id,
+                        'kondisi_id' => $kondisi[$kond]->id,
+                        'nama' => $nama,
+                        'merek' => $merek,
+                        'lokasi' => $lokasi,
+                        'jumlah_total' => $jumlah,
+                        'jumlah_tersedia' => $jumlah,
+                    ]);
+                }
 
         // Contoh transaksi: dua masih dipinjam (satu terlambat), satu sudah kembali.
         if (Peminjaman::count() === 0) {
